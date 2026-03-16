@@ -1,0 +1,48 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: fresh-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: fresh_mall
+    ports:
+      - "3309:3306"
+    volumes:
+      - fresh-db-data:/var/lib/mysql
+      # 挂载初始化脚本
+      - ./db:/docker-entrypoint-initdb.d
+    networks:
+      - fresh-network
+
+  backend:
+    build: ./backend
+    container_name: fresh-backend
+    ports:
+      - "8466:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/fresh_mall?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=GMT%2B8&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+    depends_on:
+      - db
+    networks:
+      - fresh-network
+    volumes:
+      - ./backend/uploads:/app/uploads
+
+  frontend:
+    build: ./frontend
+    container_name: fresh-frontend
+    ports:
+      - "3466:80"
+    depends_on:
+      - backend
+    networks:
+      - fresh-network
+
+networks:
+  fresh-network:
+    driver: bridge
+
+volumes:
+  fresh-db-data:
